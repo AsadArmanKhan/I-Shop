@@ -4,11 +4,13 @@ const Razorpay = require('razorpay');
 const crypto = require('crypto');
 const userModel = require("../model/userModel");
 
-// ⚠️ Replace with real env vars or use process.env
-var instance = new Razorpay({
-    key_id: 'YOUR_KEY_ID',
-    key_secret: 'YOUR_SECRET'
-});
+const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID;
+const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET;
+
+const instance =
+    RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET
+        ? new Razorpay({ key_id: RAZORPAY_KEY_ID, key_secret: RAZORPAY_KEY_SECRET })
+        : null;
 
 const orderController = {
     async placeOrder(req, res) {
@@ -21,11 +23,18 @@ const orderController = {
                 return res.send({ msg: "Cart is empty", flag: 0 });
             }
 
-            const product_details = cart.map((cd) => ({
+            // A populated product is null when the product was deleted or
+            // disabled, so it must be filtered before reading its price.
+            const availableItems = cart.filter((cd) => cd.product_id);
+            if (availableItems.length === 0) {
+                return res.send({ msg: "Cart items are no longer available", flag: 0 });
+            }
+
+            const product_details = availableItems.map((cd) => ({
                 product_id: cd.product_id._id,
                 qty: cd.qty,
-                price: cd.product_id.finalPrice,
-                total: cd.qty * cd.product_id.finalPrice
+                price: Number(cd.product_id.finalPrice),
+                total: cd.qty * Number(cd.product_id.finalPrice)
             }));
 
             const order = new OrderModel({
@@ -41,6 +50,9 @@ const orderController = {
                 await CartModel.deleteMany({ user_id });
                 res.send({ msg: "Order placed successfully", flag: 1, order_id: order._id });
             } else {
+                if (!instance) {
+                    return res.send({ msg: "Online payments are not configured", flag: 0 });
+                }
                 var options = {
                     amount: order_total * 100,
                     currency: "INR",
@@ -83,9 +95,15 @@ const orderController = {
                 return res.send({ msg: 'Order already paid', flag: 1 });
             }
 
-            // ⚠️ Replace with real secret from env
+            if (!RAZORPAY_KEY_SECRET) {
+                return res.send({ msg: 'Online payments are not configured', flag: 0 });
+            }
+            if (!razorpay_response?.razorpay_order_id || !razorpay_response?.razorpay_payment_id) {
+                return res.send({ msg: 'Invalid payment response', flag: 0 });
+            }
+
             const generated_signature = crypto
-                .createHmac('sha256', 'YOUR_SECRET')
+                .createHmac('sha256', RAZORPAY_KEY_SECRET)
                 .update(razorpay_response.razorpay_order_id + '|' + razorpay_response.razorpay_payment_id)
                 .digest('hex');
 
@@ -129,14 +147,14 @@ const orderController = {
             const { orderId } = req.params;
             console.log(req.params);
             console.log(orderId);
-            const order = await OrderModel.find({ razorpay_order_id: orderId }).populate(
+            const order = await OrderModel.findOne({ razorpay_order_id: orderId }).populate(
                 'user_id',
                 '_id name email'
             )
             if (!order) {
                 return res.send({ msg: "Order not found", flag: 0 })
             }
-            res.send({ msg: 'Order fetched succcesfully', flag: 1 })
+            res.send({ msg: 'Order fetched succcesfully', flag: 1, order })
 
         } catch (error) {
             console.log('Error in Fetching Order', error);

@@ -42,7 +42,10 @@ export default function EditProduct() {
         formData.append('originalPrice', originalPriceRef.current.value);
         formData.append('discountPercentage', discountPerRef.current.value);
         formData.append('finalPrice', finalPriceRef.current.value);
-        formData.append('thumbnail', e.target.thumbnail.files[0]);
+        const thumbnail = e.target.thumbnail.files[0];
+        if (thumbnail) {
+            formData.append('thumbnail', thumbnail);
+        }
         formData.append('shortDescription', e.target.shortDescription.value);
         formData.append('longDescription', e.target.longDescription.value);
         formData.append("categoryId", e.target.categoryId.value);

@@ -57,19 +57,20 @@ const cartController = {
     try {
       console.log(req.body, "CART-REQ.BODY-55");
 
-      const { userId, productId, qty } = req.body;
+      // The storefront sends user_id/product_id, the store page sends
+      // userId/productId. Accept both instead of rejecting one of them.
+      const userId = req.body.userId ?? req.body.user_id;
+      const productId = req.body.productId ?? req.body.product_id;
+      const { qty } = req.body;
 
       if (!userId || !productId || !qty) {
         return res.send({ msg: "All fields are required", flag: 0 });
       }
+
       const existingItem = await CartModel.findOne({
         user_id: userId,
         product_id: productId,
       });
-
-      console.log(existingItem);
-
-      res.send(existingItem);
 
       if (existingItem) {
         await CartModel.updateOne(

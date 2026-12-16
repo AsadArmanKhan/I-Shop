@@ -1,7 +1,6 @@
 const ProductModel = require("../model/productModel");
-const { createUniqueImageName } = require("../helper");
-const { unlinkSync } = require("fs");
-const { update } = require("./categoryController");
+const { createUniqueImageName, publicPath } = require("../helper");
+const fs = require("fs");
 const productModel = require("../model/productModel");
 const categoryModel = require("../model/categoryModel");
 const colorModel = require("../model/colorModel");
@@ -12,13 +11,13 @@ const productController = {
         // console.log(req.body.orignalPrice);
         // return
         try {
-            const image = req.files.thumbnail
-            if (!req.body.name || !req.body.slug) {
+            const image = req.files?.thumbnail
+            if (!image || !req.body.name || !req.body.slug) {
                 return res.send({ msg: "All field are required", flag: 0 });
 
             }
             const ProductImage = createUniqueImageName(image.name)
-            const destination = "./public/images/product/" + ProductImage
+            const destination = publicPath("images", "product", ProductImage)
 
             image.mv(
                 destination,
@@ -74,16 +73,19 @@ const productController = {
                 }
             }
 
-            // Filter by price range
+            // Filter by price range. Existing documents store finalPrice as a
+            // string, so compare numeric values instead of raw BSON values.
+            const priceConditions = [];
             if (req.query.minPrice) {
-                filterQuery.finalPrice = { $gte: Number(req.query.minPrice) };
+                priceConditions.push({ $gte: [{ $toDouble: "$finalPrice" }, Number(req.query.minPrice)] });
             }
             if (req.query.maxPrice) {
-                // If already has $gte, merge with $lte
-                filterQuery.finalPrice = {
-                    ...(filterQuery.finalPrice || {}),
-                    $lte: Number(req.query.maxPrice)
-                };
+                priceConditions.push({ $lte: [{ $toDouble: "$finalPrice" }, Number(req.query.maxPrice)] });
+            }
+            if (priceConditions.length === 1) {
+                filterQuery.$expr = priceConditions[0];
+            } else if (priceConditions.length > 1) {
+                filterQuery.$expr = { $and: priceConditions };
             }
 
             console.log("Filter Query:", filterQuery);
@@ -154,6 +156,9 @@ const productController = {
             const id = req.params.id;
             const flag = req.body.flag;
             const product = await ProductModel.findById(id);
+            if (!product) {
+                return res.send({ msg: "No product found", flag: 0 });
+            }
             const productStatus = {};  //status:
             let msg = ""
             if (flag === 1) {
@@ -172,37 +177,33 @@ const productController = {
             }
             console.log(productStatus)
 
+            await ProductModel.updateOne(
+                { _id: id },
+                {
+                    $set: productStatus
 
-            if (product) {
-                await ProductModel.updateOne(
-                    { _id: id },
-                    {
-                        $set: productStatus
+                }
+            ).then(
+                () => {
+                    res.send(
+                        {
+                            msg: `Product ${msg}  update`,
+                            flag: 1
+                        }
+                    )
 
-                    }
-                ).then(
-                    () => {
-                        res.send(
-                            {
-                                msg: `Product ${msg}  update`,
-                                flag: 1
-                            }
-                        )
+                }
+            ).catch(
+                () => {
+                    res.send(
+                        {
+                            msg: "Unable to update status",
+                            flag: 0
+                        }
+                    )
 
-                    }
-                ).catch(
-                    () => {
-                        res.send(
-                            {
-                                msg: "Unable to update status",
-                                flag: 0
-                            }
-                        )
-
-                    }
-                )
-
-            }
+                }
+            )
 
         } catch (error) {
             res.send({ msg: "Internal server error", flag: 0 })
@@ -213,14 +214,19 @@ const productController = {
             const id = req.params.id;
             const product = await ProductModel.findById(id)
 
-            if (product) {
-                const result = await ProductModel.deleteOne({ _id: id })
-                if (result.deletedCount === 1) {
-                    unlinkSync("./public/images/product/" + product.thumbnail);
-                    res.send({ msg: `Product delete`, flag: 1 })
+            if (!product) {
+                return res.send({ msg: "No product found", flag: 0 });
+            }
+
+            const result = await ProductModel.deleteOne({ _id: id })
+            if (result.deletedCount === 1) {
+                const thumbnailPath = publicPath("images", "product", product.thumbnail);
+                if (product.thumbnail && fs.existsSync(thumbnailPath)) {
+                    fs.unlinkSync(thumbnailPath);
                 }
-
-
+                res.send({ msg: `Product delete`, flag: 1 })
+            } else {
+                res.send({ msg: "Unable to delete product", flag: 0 })
             }
 
         } catch (error) {
@@ -230,125 +236,112 @@ const productController = {
     async update(req, res) {
         try {
             const id = req.params.id;
-            const image = req.files && req.files.Image ? req.files.Image : null;
+            // The admin form posts "thumbnail"; older clients used "Image".
+            const image = req.files?.thumbnail || req.files?.Image || null;
             const product = await productModel.findById(id);
             if (!product) {
-                return res.send({ msg: "No catigories found", flag: 0 })
+                return res.send({ msg: "No product found", flag: 0 })
             }
+
+            const colors = req.body.colors
+                ? JSON.parse(req.body.colors)
+                : product.colors;
 
             if (image) {
-                //All field update
                 const productImage = createUniqueImageName(image.name);
-                const destination = `./public/images/categories/${productImage}`;
-                image.mv(
-                    destination,
-                    async (err) => {
-                        if (err) {
-                            return res.send({ msg: "Unable to update Product Image ", flag: 0 })
+                const destination = publicPath("images", "product", productImage);
 
-                        } else {
-                            try {
-                                await ProductModel.updateOne(
-                                    {
-                                        _id: id
-                                    },
-                                    {
-                                        ...req.body,
-                                        thumbnail: productImage,
-                                        colors: JSON.parse(req.body.colors)
-                                    },
-                                );
-                                const oldImagePath = `./public/images/categories/${product.thumbnail}`;
-                                if (fs.existsSync(oldImagePath)) {
-                                    fs.unlinkSync(oldImagePath);
-                                }
-                            } catch (error) {
+                return image.mv(destination, async (err) => {
+                    if (err) {
+                        return res.send({ msg: "Unable to update Product Image ", flag: 0 })
+                    }
 
-                                res.send({ msg: "Unable to update Product", flag: 0, error })
-                                console.log(error);
-
-                            }
+                    try {
+                        await ProductModel.updateOne(
+                            { _id: id },
+                            {
+                                ...req.body,
+                                thumbnail: productImage,
+                                colors,
+                            },
+                        );
+                        const oldImagePath = publicPath("images", "product", product.thumbnail || "");
+                        if (product.thumbnail && fs.existsSync(oldImagePath)) {
+                            fs.unlinkSync(oldImagePath);
                         }
-                    }
-                )
-
-            } else {
-                await productModel.updateOne(
-                    {
-                        _id: id
-                    },
-                    {
-                        name: req.body.name,
-                        slug: req.body.slug,
-                        // image: categoryImage
-                    },
-
-                ).then(
-                    () => {
-                        res.send({ msg: "Product updated succsefully", flag: 1 })
-                    }
-                ).catch(
-                    (error) => {
-                        res.send({ msg: "Unable to update Product", flag: 0, error })
+                        return res.send({ msg: "Product updated succsefully", flag: 1 });
+                    } catch (error) {
                         console.log(error);
+                        return res.send({ msg: "Unable to update Product", flag: 0 })
                     }
-                )
+                })
             }
+
+            await productModel.updateOne(
+                { _id: id },
+                { ...req.body, colors },
+            );
+            return res.send({ msg: "Product updated succsefully", flag: 1 });
         } catch (error) {
-            res.send({ msg: "Error From ProductController", flag: 0, error })
             console.log(error);
+            if (!res.headersSent) {
+                res.send({ msg: "Error From ProductController", flag: 0 })
+            }
         }
     },
     async multiple(req, res) {
         try {
             const id = req.params.id;
             const product = await ProductModel.findById(id);
-            const allimages = product.images ?? [];
-            const allPromise = [];
-            if (product) {
-                const images = req.files.images;
-                for (img of images) {
-                    const ProductImage = createUniqueImageName(img.name)
-                    const destination = "./public/images/product/" + ProductImage;
-                    allimages.push(ProductImage)
-                    allPromise.push(img.mv(destination))
-                }
-
-                await Promise.all(allPromise)
-                await ProductModel.updateOne(
-                    {
-                        _id: id
-                    },
-                    {
-                        images: allimages
-                    }
-                ).then(
-                    () => {
-                        res.send(
-                            {
-                                msg: "Product images upload",
-                                flag: 1
-                            }
-                        )
-                    }
-                ).catch(
-                    () => {
-                        res.send(
-                            {
-                                msg: "Unable to upload product images ",
-                                status: 0
-                            }
-                        )
-                    }
-                )
-
-
+            if (!product) {
+                return res.send({ msg: "No product found", flag: 0 });
             }
 
+            const images = req.files?.images
+                ? [].concat(req.files.images)
+                : [];
+            if (images.length === 0) {
+                return res.send({ msg: "No images uploaded", flag: 0 });
+            }
+
+            const allimages = [...(product.images ?? [])];
+            const allPromise = [];
+            for (const img of images) {
+                const ProductImage = createUniqueImageName(img.name)
+                const destination = publicPath("images", "product", ProductImage);
+                allimages.push(ProductImage)
+                allPromise.push(img.mv(destination))
+            }
+
+            await Promise.all(allPromise)
+            await ProductModel.updateOne(
+                { _id: id },
+                { images: allimages }
+            ).then(
+                () => {
+                    res.send(
+                        {
+                            msg: "Product images upload",
+                            flag: 1
+                        }
+                    )
+                }
+            ).catch(
+                () => {
+                    res.send(
+                        {
+                            msg: "Unable to upload product images ",
+                            flag: 0
+                        }
+                    )
+                }
+            )
 
         } catch (error) {
             console.log(error)
-            res.send({ msg: "Internal server error", flag: 0 })
+            if (!res.headersSent) {
+                res.send({ msg: "Internal server error", flag: 0 })
+            }
         }
     }
 }

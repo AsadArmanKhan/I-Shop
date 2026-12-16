@@ -16,11 +16,11 @@ export default function UserAddress() {
   const navigate = useNavigate();
   const user = useSelector((state) => state.user?.data);
   const dispatch = useDispatch();
-  const { isDark } = useContext(MainContext);
+  const { isDark, API_BASE_URL } = useContext(MainContext);
 
   const [address, setAddress] = useState({
-    addressLine1: "",
-    addressLine2: "",
+    adressLine1: "",
+    adressLine2: "",
     city: "",
     state: "",
     postalCode: "",
@@ -42,7 +42,7 @@ export default function UserAddress() {
     }
 
     try {
-      const res = await axios.post("http://localhost:5000/user/add-address", {
+      const res = await axios.post(`${API_BASE_URL}/user/add-address`, {
         user_id: user._id,
         shipping_address: address,
       });
@@ -95,10 +95,10 @@ export default function UserAddress() {
               Address Line 1 <span className="text-red-500">*</span>
             </label>
             <input
-              name="addressLine1"
+              name="adressLine1"
               required
               placeholder="123 Main Street"
-              value={address.addressLine1}
+              value={address.adressLine1}
               onChange={handleChange}
               className={`w-full px-4 py-3 border rounded-md shadow-sm focus:ring-yellow-500 focus:border-yellow-500 ${
                 isDark
@@ -114,9 +114,9 @@ export default function UserAddress() {
               Address Line 2
             </label>
             <input
-              name="addressLine2"
+              name="adressLine2"
               placeholder="Apartment, Suite, etc. (optional)"
-              value={address.addressLine2}
+              value={address.adressLine2}
               onChange={handleChange}
               className={`w-full px-4 py-3 border rounded-md shadow-sm focus:ring-yellow-500 focus:border-yellow-500 ${
                 isDark

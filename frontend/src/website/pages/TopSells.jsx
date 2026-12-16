@@ -58,7 +58,7 @@
 //             {/* Slide 1 */}
 //             <div className="relative flex items-center justify-center rounded-xl shadow-xl overflow-hidden">
 //               <img
-//                 src="/public/ImagesForProducts/slider3.png"
+//                 src="/ImagesForProducts/slider3.png"
 //                 alt="Headphone"
 //                 className="rounded-xl h-90 w-full  opacity-90"
 //               />
@@ -108,7 +108,7 @@
 //         {/* Right side promo */}
 //         <div className="rounded-xl relative shadow-lg flex bg-gray-800">
 //           <img
-//             src="/public/ImagesForProducts/div.img.png"
+//             src="/ImagesForProducts/div.img.png"
 //             alt="Redmi phones"
 //             className="h-90 w-full "
 //           />
@@ -215,7 +215,7 @@ export default function TopSells() {
             {/* Slide 1 */}
             <div className="relative flex items-center justify-center rounded-xl shadow-xl overflow-hidden">
               <img
-                src="/public/ImagesForProducts/slider3.png"
+                src="/ImagesForProducts/slider3.png"
                 alt="Headphone"
                 className="rounded-xl h-90 w-full opacity-90"
               />
@@ -269,7 +269,7 @@ export default function TopSells() {
           }`}
         >
           <img
-            src="/public/ImagesForProducts/div.img.png"
+            src="/ImagesForProducts/div.img.png"
             alt="Redmi phones"
             className="h-90 w-full"
           />

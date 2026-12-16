@@ -1,5 +1,4 @@
 const mongoose = require("mongoose");
-const { status } = require("../controller/categoryController");
 
 const productSchema = new mongoose.Schema(
     {
@@ -28,7 +27,7 @@ const productSchema = new mongoose.Schema(
             default: 0
         },
         finalPrice: {
-            type: String,
+            type: Number,
             min: 1
         },
         categoryId: {
