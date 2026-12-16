@@ -1,5 +1,4 @@
 const mongoose = require("mongoose");
-const { status } = require("../controller/categoryController");
 
 const colorSchema = new mongoose.Schema({
     name: {

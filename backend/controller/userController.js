@@ -93,6 +93,31 @@ const userController = {
             console.log("Error Adress Add:", error);
             res.status(500).send({ msg: "Server error", flag: 0 });
         }
+    },
+
+    async updateAddress(req, res) {
+        try {
+            const { user_id, shipping_address } = req.body;
+
+            if (!user_id || !Array.isArray(shipping_address)) {
+                return res.send({ msg: "All fields are required", flag: 0 });
+            }
+
+            const user = await userModel.findById(user_id);
+            if (!user) return res.send({ msg: "User not found", flag: 0 });
+
+            user.shipping_address = shipping_address;
+            await user.save();
+
+            res.send({
+                msg: "Address updated successfully",
+                flag: 1,
+                user: { ...user.toObject(), password: null }
+            });
+        } catch (error) {
+            console.log("Error Address Update:", error);
+            res.status(500).send({ msg: "Server error", flag: 0 });
+        }
     }
 };
 

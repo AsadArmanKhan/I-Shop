@@ -1,7 +1,6 @@
 const e = require("express");
 const categoryModel = require("../model/categoryModel");
-const { createUniqueImageName } = require("../helper");
-const { unlinkSync } = require("fs")
+const { createUniqueImageName, publicPath } = require("../helper");
 const fs = require('fs');
 const productModel = require("../model/productModel");
 
@@ -14,7 +13,7 @@ const categoryController = {
             // console.log(req.body);
             // console.log(req.files.Image);
             // return
-            const image = req.files.Image || null;
+            const image = req.files?.Image || null;
             const { name, slug } = req.body;
             if (!name || !slug || !image) {
                 return res.json({ msg: "All field is required", flag: 0 });
@@ -22,7 +21,7 @@ const categoryController = {
 
             const categoryImage = createUniqueImageName(image.name)
 
-            const destination = `./public/images/categories/` + categoryImage
+            const destination = publicPath("images", "categories", categoryImage)
 
             image.mv(
                 destination,
@@ -61,32 +60,29 @@ const categoryController = {
     async getdata(req, res) {
         try {
             const id = req.params.id;
-            let categorise = null;
             if (id) {
-                categorise = await categoryModel.findById(id);
-                res.send({ msg: "Category fetched successfully", flag: 1, categorise })
-            } else {
-                categorise = await categoryModel.find();
-                const allCategory = [];
-                const allPromise = categorise.map(
-                    async (Category) => {
-                        const productCount = await productModel.findOne(
-                            { categoryId: Category._id }).countDocuments();
-                        allCategory.push(
-                            {
-                                ...Category.toJSON(),
-                                productCount: productCount,
-                            });
-                    }
-                )
-                await Promise.all(allPromise)
-                res.send({ msg: "Category fetched successfully", flag: 1, categorise: allCategory })
+                const category = await categoryModel.findById(id);
+                if (!category) {
+                    return res.send({ msg: "No categories found", flag: 0 });
+                }
+                return res.send({ msg: "Category fetched successfully", flag: 1, categorise: category })
             }
 
-            if (!categorise) {
-                return res.send({ msg: "No catigories found", flag: 0 })
-            }
-
+            const categories = await categoryModel.find();
+            const allCategory = [];
+            const allPromise = categories.map(
+                async (Category) => {
+                    const productCount = await productModel.findOne(
+                        { categoryId: Category._id }).countDocuments();
+                    allCategory.push(
+                        {
+                            ...Category.toJSON(),
+                            productCount: productCount,
+                        });
+                }
+            )
+            await Promise.all(allPromise)
+            res.send({ msg: "Category fetched successfully", flag: 1, categorise: allCategory })
         } catch (error) {
             res.send({ msg: "Kuch na Kuch gad bad h", flag: 0, error })
             // console.log(error);
@@ -149,16 +145,16 @@ const categoryController = {
         try {
             const id = req.params.id;
             const category = await categoryModel.findById(id);
-            await categoryModel.deleteOne(
-                {
-                    _id: id
-                }
-            ).then(
+            if (!category) {
+                return res.send({ msg: "No categories found", flag: 0 });
+            }
+
+            await categoryModel.deleteOne({ _id: id }).then(
                 () => {
 
-                    const oldImagePath = `./public/images/categories/${category.Image}`;
-                    if (fs.existsSync(oldImagePath)) {
-                        unlinkSync(oldImagePath);
+                    const oldImagePath = publicPath("images", "categories", category.Image || "");
+                    if (category.Image && fs.existsSync(oldImagePath)) {
+                        fs.unlinkSync(oldImagePath);
                     }
 
                     res.send({ msg: "Category Deleted", flag: 1 })
@@ -181,40 +177,38 @@ const categoryController = {
     async update(req, res) {
         try {
             const id = req.params.id;
-            const image = req.files && req.files.Image ? req.files.Image : null;
+            const image = req.files?.Image || req.files?.image || null;
             const category = await categoryModel.findById(id);
             if (!category) {
-                return res.send({ msg: "No catigories found", flag: 0 })
+                return res.send({ msg: "No categories found", flag: 0 })
             }
 
             if (image) {
                 //All field update
                 const categoryImage = createUniqueImageName(image.name);
-                const destination = `./public/images/categories/${categoryImage}`;
-                image.mv(
+                const destination = publicPath("images", "categories", categoryImage);
+                return image.mv(
                     destination,
                     async (err) => {
                         if (err) {
                             return res.send({ msg: "Unable to update Category Image ", flag: 0 })
 
                         } else {
-                            try {6
+                            try {
                                 await categoryModel.updateOne(
-                                    {
-                                        _id: id
-                                    },
+                                    { _id: id },
                                     {
                                         name: req.body.name,
                                         slug: req.body.slug,
-                                        image: categoryImage
+                                        Image: categoryImage
                                     },
                                 );
-                                const oldImagePath = `./public/images/categories/${category.Image}`;
-                                if (fs.existsSync(oldImagePath)) {
+                                const oldImagePath = publicPath("images", "categories", category.Image || "");
+                                if (category.Image && fs.existsSync(oldImagePath)) {
                                     fs.unlinkSync(oldImagePath);
                                 }
+                                return res.send({ msg: "Category updated succsefully", flag: 1 })
                             } catch (error) {
-
                                 res.send({ msg: "Unable to update Category", flag: 0, error })
                                 console.log(error);
 
@@ -245,10 +239,6 @@ const categoryController = {
                     }
                 )
             }
-            await categoryModel.updateOne(
-                { _id: id },
-                { status: !category.status }
-            )
         } catch (error) {
             res.send({ msg: "Kuch na Kuch gad bad h", flag: 0, error })
             console.log(error);

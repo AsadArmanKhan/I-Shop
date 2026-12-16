@@ -16,9 +16,6 @@ const adminController = {
 
             const admin = await adminModel.findOne({ email: email });
             if (admin) {
-                console.log("Typed password:", password);
-                console.log("Stored password:", admin.password);
-                console.log("Are they equal?", admin.password === password);
                 if (admin.password === password) {
                     return res.send({
                         msg: "Login Successfully",

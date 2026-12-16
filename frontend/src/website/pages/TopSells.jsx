@@ -58,7 +58,7 @@
 //             {/* Slide 1 */}
 //             <div className="relative flex items-center justify-center rounded-xl shadow-xl overflow-hidden">
 //               <img
-//                 src="/public/ImagesForProducts/slider3.png"
+//                 src="/ImagesForProducts/slider3.png"
 //                 alt="Headphone"
 //                 className="rounded-xl h-90 w-full  opacity-90"
 //               />
@@ -108,7 +108,7 @@
 //         {/* Right side promo */}
 //         <div className="rounded-xl relative shadow-lg flex bg-gray-800">
 //           <img
-//             src="/public/ImagesForProducts/div.img.png"
+//             src="/ImagesForProducts/div.img.png"
 //             alt="Redmi phones"
 //             className="h-90 w-full "
 //           />
@@ -135,7 +135,7 @@
 //               <div className="p-4 font-bold text-xs sm:text-sm gap-2 flex flex-col items-center justify-center rounded-lg hover:scale-105 transform transition shadow-md bg-gray-800 text-white hover:bg-yellow-500 hover:text-black">
 //                 {cat.label}
 //                 <img
-//                   src={`/public/ImagesForProducts/${cat.img}`}
+//                   src={`/ImagesForProducts/${cat.img}`}
 //                   alt={cat.label}
 //                   className="h-10 sm:h-14 md:h-16 object-contain"
 //                 />
@@ -215,7 +215,7 @@ export default function TopSells() {
             {/* Slide 1 */}
             <div className="relative flex items-center justify-center rounded-xl shadow-xl overflow-hidden">
               <img
-                src="/public/ImagesForProducts/slider3.png"
+                src="/ImagesForProducts/slider3.png"
                 alt="Headphone"
                 className="rounded-xl h-90 w-full opacity-90"
               />
@@ -269,7 +269,7 @@ export default function TopSells() {
           }`}
         >
           <img
-            src="/public/ImagesForProducts/div.img.png"
+            src="/ImagesForProducts/div.img.png"
             alt="Redmi phones"
             className="h-90 w-full"
           />
@@ -312,7 +312,7 @@ export default function TopSells() {
               >
                 {cat.label}
                 <img
-                  src={`/public/ImagesForProducts/${cat.img}`}
+                  src={`/ImagesForProducts/${cat.img}`}
                   alt={cat.label}
                   className="h-10 sm:h-14 md:h-16 object-contain"
                 />

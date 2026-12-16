@@ -1,21 +1,23 @@
 import { useSelector, useDispatch } from 'react-redux';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { setUser } from '../../redux/slice/userSlice';
+import { MainContext } from '../../Context';
 
 export default function EditAddress() {
     const user = useSelector((state) => state.user.data);
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const location = useLocation();
+    const { API_BASE_URL } = useContext(MainContext);
 
     const index = location.state?.index ?? null; // index of the address to edit
     const savedAddresses = user?.shipping_address || [];
 
     const [address, setAddress] = useState({
-        addressLine1: '',
-        addressLine2: '',
+        adressLine1: '',
+        adressLine2: '',
         city: '',
         state: '',
         postalCode: '',
@@ -49,7 +51,7 @@ export default function EditAddress() {
             const updatedAddresses = [...savedAddresses];
             updatedAddresses[index] = address;
 
-            const res = await axios.post('http://localhost:5000/user/update-address', {
+            const res = await axios.post(`${API_BASE_URL}/user/update-address`, {
                 user_id: user._id,
                 shipping_address: updatedAddresses,
             });
@@ -74,7 +76,7 @@ export default function EditAddress() {
                 <input
                     name="adressLine1"
                     placeholder="Address Line 1 *"
-                    value={address.addressLine1}
+                    value={address.adressLine1}
                     onChange={handleChange}
                     required
                     className="w-full p-3 border rounded-md"
@@ -82,7 +84,7 @@ export default function EditAddress() {
                 <input
                     name="adressLine2"
                     placeholder="Address Line 2"
-                    value={address.addressLine2}
+                    value={address.adressLine2}
                     onChange={handleChange}
                     className="w-full p-3 border rounded-md"
                 />

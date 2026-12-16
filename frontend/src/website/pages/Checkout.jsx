@@ -75,8 +75,13 @@ export default function Checkout() {
             navigate(`/thankyou/${response.data.order_id}`);
           } else {
             try {
+              const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID;
+              if (!razorpayKey) {
+                notify("Online payments are not configured.", 0);
+                return;
+              }
               const options = {
-                key: "rzp_test_hYGOo0vBKlVRkD",
+                key: razorpayKey,
                 currency: "INR",
                 name: "Ishop",
                 order_id: response.data.razorpay_order_id,
@@ -90,7 +95,7 @@ export default function Checkout() {
                     .then((res) => {
                       if (res.data.flag === 1) {
                         dispatch(emptycart());
-                        navigate(`/thank-you/${res.data.order_id}`);
+                        navigate(`/thankyou/${response.data.order_id}`);
                       }
                     });
                 },
