@@ -17,6 +17,7 @@
     "canvas-confetti": "^1.9.3",
     "daisyui": "^5.0.37",
     "framer-motion": "^12.12.1",
+    "lucide-react": "^0.525.0",
     "react": "^19.1.0",
     "react-confetti": "^6.4.0",
     "react-dom": "^19.1.0",
@@ -25,8 +26,11 @@
     "react-redux": "^9.2.0",
     "react-router-dom": "^7.5.3",
     "react-select": "^5.10.1",
+    "react-slick": "^0.30.3",
     "react-toastify": "^11.0.5",
+    "recharts": "^3.2.0",
     "serve": "^14.2.4",
+    "slick-carousel": "^1.8.1",
     "sweetalert2": "^11.21.0"
   },
   "devDependencies": {

@@ -135,7 +135,7 @@
 //               <div className="p-4 font-bold text-xs sm:text-sm gap-2 flex flex-col items-center justify-center rounded-lg hover:scale-105 transform transition shadow-md bg-gray-800 text-white hover:bg-yellow-500 hover:text-black">
 //                 {cat.label}
 //                 <img
-//                   src={`/public/ImagesForProducts/${cat.img}`}
+//                   src={`/ImagesForProducts/${cat.img}`}
 //                   alt={cat.label}
 //                   className="h-10 sm:h-14 md:h-16 object-contain"
 //                 />
@@ -312,7 +312,7 @@ export default function TopSells() {
               >
                 {cat.label}
                 <img
-                  src={`/public/ImagesForProducts/${cat.img}`}
+                  src={`/ImagesForProducts/${cat.img}`}
                   alt={cat.label}
                   className="h-10 sm:h-14 md:h-16 object-contain"
                 />
